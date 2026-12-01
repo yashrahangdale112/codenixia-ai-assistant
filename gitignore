@@ -1,0 +1,22 @@
+# Secrets & environment
+.env
+.streamlit/secrets.toml
+
+# Local runtime artifacts / databases
+leads.db
+chat_history.csv
+emails_log.txt
+
+# Python caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.venv/
+venv/
+
+# OS / Editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
