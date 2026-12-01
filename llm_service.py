@@ -14,14 +14,53 @@ from codenixia_data import (
     get_course_names,
 )
 
-
 DEFAULT_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.8-flash")
 FALLBACK_MODELS = (
     "gemini-3.8-flash",
     "gemini-3.7-flash",
     "gemini-3.6-flash",
     "gemini-3.5-flash-lite",
+    "gemini-2.5-flash",
+    "gemini-2.5-flash-lite",
+    "gemini-2.0-flash",
 )
+
+# Cached list of models the current API key can actually use (per process).
+_MODEL_DISCOVERY_CACHE: list[str] | None = None
+
+
+def _discover_models(client: Any) -> list[str]:
+    """Discover real model names available to this API key via models.list()."""
+    global _MODEL_DISCOVERY_CACHE
+    if _MODEL_DISCOVERY_CACHE is not None:
+        return _MODEL_DISCOVERY_CACHE
+
+    discovered: list[str] = []
+    try:
+        for model in client.models.list():
+            name = str(getattr(model, "name", "") or "").split("/")[-1]
+            if not name:
+                continue
+            actions = getattr(model, "supported_actions", None) or getattr(
+                model, "supported_generation_methods", None
+            )
+            if actions and "generateContent" not in actions:
+                continue
+            discovered.append(name)
+    except Exception:
+        discovered = []
+
+    _MODEL_DISCOVERY_CACHE = discovered
+    return discovered
+
+
+def _candidate_models(client: Any, model_name: str) -> list[str]:
+    """Build the model retry chain: configured first, then key-valid models."""
+    preferred = [model_name] + [m for m in FALLBACK_MODELS if m != model_name]
+    discovered = [m for m in _discover_models(client) if m not in preferred]
+    flash_first = [m for m in discovered if "flash" in m]
+    rest = [m for m in discovered if "flash" not in m]
+    return preferred + flash_first + rest
 
 
 def _build_system_instruction(knowledge_context: str, intent: str) -> str:
@@ -148,7 +187,7 @@ def generate_assistant_reply(
         from google.genai import types
 
         client = genai.Client(api_key=resolved_key)
-        candidate_models = [model_name] + [m for m in FALLBACK_MODELS if m != model_name]
+        candidate_models = _candidate_models(client, model_name)
         last_error: Exception | None = None
         reply_text = ""
 
@@ -184,10 +223,11 @@ def generate_assistant_reply(
                 user_query,
                 matched_courses,
                 intent,
-                reason="Gemini API fallback active",
+                reason=f"Gemini API fallback active — {str(exc)[:140]}",
             ),
             "source": "knowledge_base",
             "intent": intent,
             "matched_courses": [c["name"] for c in matched_courses],
             "error": str(exc),
         }
+
