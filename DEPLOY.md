@@ -14,6 +14,7 @@
    git push -u origin main
    ```
 
+
 > `.env`, `leads.db`, `chat_history.csv`, and `emails_log.txt` are excluded by `.gitignore`, so your API key and local test data are never pushed to GitHub.
 
 ---
