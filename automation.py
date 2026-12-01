@@ -194,6 +194,7 @@ def send_email_notification(
     }
 
 
+
 def get_email_logs(log_path: Path | str = DEFAULT_EMAIL_LOG) -> str:
     """Return contents of emails_log.txt, or empty string if no logs exist yet."""
     path = Path(log_path)
