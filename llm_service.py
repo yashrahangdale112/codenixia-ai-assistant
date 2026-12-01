@@ -14,6 +14,7 @@ from codenixia_data import (
     get_course_names,
 )
 
+
 DEFAULT_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.8-flash")
 FALLBACK_MODELS = (
     "gemini-3.8-flash",
