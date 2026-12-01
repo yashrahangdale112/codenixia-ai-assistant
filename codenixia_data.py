@@ -214,6 +214,7 @@ def format_course_details(course: dict[str, Any]) -> str:
     )
 
 
+
 def build_knowledge_context(query: str | None = None) -> str:
     """Build Codenixia knowledge base text for LLM grounding."""
     matched = find_matching_courses(query or "")
